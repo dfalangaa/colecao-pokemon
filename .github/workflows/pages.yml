@@ -11,16 +11,24 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
-  deploy:
+  # Upload in its own job: deploy-pages lists artifacts as soon as it starts, and in a
+  # single-job layout the just-uploaded "github-pages" artifact is sometimes not visible yet
+  # (actions/deploy-pages#451). A separate deploy job starts only after this job finishes.
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.d.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - run: mkdir _site && cp -a index.html robots.txt img .nojekyll _site/ 2>/dev/null || true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - run: sleep 30
       - id: d
         uses: actions/deploy-pages@v4
